@@ -1,0 +1,10 @@
+{
+  "name": "mc-8",
+  "version": "1.0.0",
+  "description": "Deterministic UI microcopy linter: vague buttons, blame-y errors and jargon flagged with rewrites. CLI, local web studio and MCP server, zero dependencies.",
+  "license": "MIT",
+  "bin": { "mc8": "bin/mc8.js" },
+  "scripts": { "test": "node --test", "start": "node src/server.js", "mcp": "node src/mcp.js" },
+  "engines": { "node": ">=18" },
+  "keywords": ["microcopy", "ux-writing", "lint", "accessibility", "mcp", "cli"]
+}
