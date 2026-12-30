@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MC-8 — Microcopy Linter</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f7f7f5; --card:#fff; --ink:#1a1a18; --muted:#6b6b66; --line:#e3e3de; --accent:#0f6b4f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141412; --card:#1e1e1c; --ink:#f0f0ec; --muted:#a3a39c; --line:#33332f; --accent:#3ecf9e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  textarea { width:100%; min-height:220px; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:14px/1.5 ui-monospace, monospace; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 24px; }
+  button { padding:10px 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; }
+  button.ghost { background:var(--card); color:var(--ink); border:1px solid var(--line); }
+  select { padding:10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  .score { font-size:44px; font-weight:700; letter-spacing:-0.03em; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:12px 0; }
+  .sev { font-weight:700; font-size:12px; padding:2px 7px; border-radius:6px; background:var(--bg); border:1px solid var(--line); }
+  .muted { color:var(--muted); } .fix { color:var(--accent); }
+  code { font-family: ui-monospace, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>MC-8</h1>
+  <p class="sub">Paste HTML, a JSON string table, or plain UI copy. MC-8 flags vague buttons, blame-y errors and jargon — locally, no account, no model.</p>
+  <label for="input"><strong>Your copy</strong></label>
+  <textarea id="input" placeholder="&lt;button&gt;Click here&lt;/button&gt;"></textarea>
+  <div class="row">
+    <select id="kind" aria-label="Input type">
+      <option value="page.html">HTML</option>
+      <option value="strings.json">JSON strings</option>
+      <option value="copy.txt">Plain text</option>
+    </select>
+    <button id="run">Audit copy</button>
+    <button class="ghost" id="sample">Load a rough example</button>
+  </div>
+  <div id="out" aria-live="polite"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('sample').onclick = () => {
+  $('kind').value = 'page.html';
+  $('input').value = '<h1>Welcome</h1>\n<button>Click here</button>\n<button>Submit</button>\n<button>Delete</button>\n<input placeholder="Enter your email">\n<p>Something went wrong! Please try again later.</p>';
+};
+$('run').onclick = async () => {
+  const res = await fetch('/api/audit', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ content: $('input').value, filename: $('kind').value }) });
+  const r = await res.json();
+  let html = `<div class="card"><div class="score">${r.score}/100 <span class="muted">(${r.grade})</span></div>
+    <p class="muted">${r.strings} strings · ${r.flagged} flagged · ${r.findings} findings</p></div>`;
+  if (!r.results.length) html += '<div class="card">No findings. The copy names its actions and consequences.</div>';
+  for (const item of r.results) {
+    html += `<div class="card"><strong>&ldquo;${esc(item.text)}&rdquo;</strong>${item.line ? ` <span class="muted">line ${item.line}</span>` : ''}`;
+    for (const f of item.findings) {
+      html += `<p><span class="sev">${f.severity}</span> <code>${f.rule}</code> — ${esc(f.message)}${f.suggestion ? `<br><span class="fix">→ ${esc(f.suggestion)}</span>` : ''}</p>`;
+    }
+    html += '</div>';
+  }
+  $('out').innerHTML = html;
+};
+</script>
+</body>
+</html>
