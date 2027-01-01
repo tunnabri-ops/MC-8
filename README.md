@@ -12,7 +12,7 @@ terminal, or from an agent over MCP.
 
 ## What it catches
 
-21 rules, severity-ranked P0–P3:
+22 rules, severity-ranked P0–P3:
 
 - **Vague actions** — "Click here", "Submit", "OK", "Yes"/"No", "Learn more"
   with the outcome-naming rewrite for each.
@@ -24,6 +24,7 @@ terminal, or from an agent over MCP.
 - **Jargon and filler** — utilize, leverage, in order to, successfully,
   please be advised — each with a plain replacement.
 - **Passive voice, long sentences, high reading grade** in messages.
+- **Placeholder copy** — lorem ipsum and TODO/TBD markers shipped to readers.
 - **Placeholder-as-label**, position references ("click the button below"),
   all-caps shouting, exclamation marks in errors, ungrouped long numbers,
   vague time words, and more.

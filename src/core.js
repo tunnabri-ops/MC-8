@@ -101,8 +101,15 @@ function lintString(raw, context = {}) {
   for (const s of sentences) {
     if (words(s).length > 25) add('long-sentence', 'P2', `A sentence runs ${words(s).length} words; split it at the decision point.`);
   }
-  if (text === text.toUpperCase() && /[A-Z]{4,}/.test(text) && kind !== 'action') {
+  if (text === text.toUpperCase() && /[A-Z]{4,}/.test(text) &&
+      (kind !== 'action' || words(text).length > 1)) {
     add('all-caps', 'P2', 'All-caps text reads as shouting and is harder to scan.');
+  }
+  if (/\blorem ipsum\b/i.test(text)) {
+    add('placeholder-copy', 'P1', 'Lorem ipsum placeholder copy is still in the interface.', 'Write the real copy, or remove the block before shipping');
+  }
+  if (/\b(TODO|TBD|FIXME|XXX)\b/.test(text)) {
+    add('placeholder-copy', 'P1', 'Unfinished-copy marker (TODO/TBD/FIXME/XXX) is visible to readers.', 'Finish the copy, or hide the element until it is ready');
   }
   if ((text.match(/!/g) || []).length > 1) add('exclamation', 'P3', 'More than one exclamation mark cheapens the message.');
   if (/!/.test(text) && /\b(error|failed|denied|invalid|warning)\b/i.test(text)) {
@@ -236,7 +243,7 @@ const RULES = [
   'action-please', 'blame-or-vague-error', 'jargon', 'passive-voice', 'long-sentence',
   'all-caps', 'exclamation', 'exclamation-error', 'trailing-ellipsis', 'placeholder-as-label',
   'position-reference', 'vague-time', 'number-format', 'are-you-sure', 'successfully',
-  'reading-grade', 'empty-string',
+  'reading-grade', 'empty-string', 'placeholder-copy',
 ];
 
 module.exports = { lintString, extractStrings, audit, toMarkdown, readingGrade, RULES };

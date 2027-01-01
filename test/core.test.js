@@ -115,3 +115,9 @@ test('HTML extraction reads wrapped labels, single quotes and submit values', ()
   assert.strictEqual(strings.find(x => x.text === 'Submit').kind, 'action');
   assert.strictEqual(strings.find(x => x.text === 'Click here').line, 1);
 });
+test('placeholder copy and shouting buttons are flagged', () => {
+  assert.ok(rules('Lorem ipsum dolor sit amet', 'text').includes('placeholder-copy'));
+  assert.ok(rules('TODO: write this', 'heading').includes('placeholder-copy'));
+  assert.ok(rules('DELETE PROJECT', 'action').includes('all-caps'));
+  assert.ok(!rules('Save changes', 'action').includes('all-caps'));
+});
