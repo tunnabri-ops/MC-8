@@ -96,3 +96,22 @@ test('empty strings are flagged, rules list is complete', () => {
   assert.ok(rules('   ', 'action').includes('empty-string'));
   assert.ok(core.RULES.length >= 20);
 });
+test('HTML extraction reads wrapped labels, single quotes and submit values', () => {
+  const html = [
+    '<button>',
+    '  Click here',
+    '</button>',
+    "<input placeholder='Enter your email'>",
+    '<input type="submit" value="Submit">',
+    '<h2>Are you',
+    'sure?</h2>',
+  ].join('\n');
+  const strings = core.extractStrings(html, 'x.html');
+  const texts = strings.map(x => x.text);
+  assert.ok(texts.includes('Click here'));
+  assert.ok(texts.includes('Enter your email'));
+  assert.ok(texts.includes('Submit'));
+  assert.ok(texts.includes('Are you sure?'));
+  assert.strictEqual(strings.find(x => x.text === 'Submit').kind, 'action');
+  assert.strictEqual(strings.find(x => x.text === 'Click here').line, 1);
+});

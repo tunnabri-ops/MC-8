@@ -133,24 +133,34 @@ function lintString(raw, context = {}) {
 }
 
 function extractFromHtml(html) {
+  const text = String(html);
   const out = [];
-  const push = (text, kind, line) => {
-    const t = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (t) out.push({ text: t, kind, line });
+  const lineAt = (index) => text.slice(0, index).split('\n').length;
+  const push = (raw, kind, index) => {
+    const t = raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (t) out.push({ text: t, kind, line: lineAt(index) });
   };
-  const lines = String(html).split('\n');
-  lines.forEach((ln, i) => {
-    let m;
-    const btn = /<(button|a)\b[^>]*>(.*?)<\/\1>/gi;
-    while ((m = btn.exec(ln))) push(m[2], m[1] === 'a' ? 'link' : 'action', i + 1);
-    const lab = /<label\b[^>]*>(.*?)<\/label>/gi;
-    while ((m = lab.exec(ln))) push(m[1], 'label', i + 1);
-    const attr = /\b(placeholder|title|aria-label|alt)\s*=\s*"([^"]+)"/gi;
-    while ((m = attr.exec(ln))) push(m[2], m[1] === 'placeholder' ? 'placeholder' : 'label', i + 1);
-    const head = /<h[1-6]\b[^>]*>(.*?)<\/h[1-6]>/gi;
-    while ((m = head.exec(ln))) push(m[1], 'heading', i + 1);
-  });
-  return out;
+  // Whole-document scan, not line by line: real markup wraps button and
+  // heading text across lines, and attributes use single quotes too.
+  let m;
+  const paired = /<(button|a|label|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  while ((m = paired.exec(text))) {
+    const kind = m[1] === 'a' ? 'link'
+      : m[1] === 'button' ? 'action'
+      : m[1] === 'label' ? 'label' : 'heading';
+    push(m[2], kind, m.index);
+  }
+  const attr = /\b(placeholder|title|aria-label|alt)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
+  while ((m = attr.exec(text))) {
+    push(m[2] || m[3], m[1] === 'placeholder' ? 'placeholder' : 'label', m.index);
+  }
+  // <input type="submit" value="..."> is a button label too.
+  const submit = /<input\b[^>]*\btype\s*=\s*(?:"(?:submit|button)"|'(?:submit|button)')[^>]*>/gi;
+  while ((m = submit.exec(text))) {
+    const value = m[0].match(/\bvalue\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
+    if (value) push(value[1] || value[2], 'action', m.index);
+  }
+  return out.sort((a, b) => a.line - b.line);
 }
 
 function extractFromJson(text) {
